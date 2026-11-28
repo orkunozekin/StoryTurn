@@ -4,6 +4,7 @@ import {
   generateSessionsFromSchedule,
   nextSessionForMember,
   sessionDateKey,
+  tonightSessions,
 } from "@/lib/domain/sessions";
 import type { ReadingSession, Schedule, SessionAssignment } from "@/lib/types";
 
@@ -140,6 +141,35 @@ describe("dateTimeInTimezone", () => {
     expect(dateTimeInTimezone(at, "America/Chicago")).toBe("2026-10-04T21:30:15");
     expect(dateTimeInTimezone(new Date("2026-10-05T05:00:00Z"), "America/Chicago")).toBe(
       "2026-10-05T00:00:00",
+    );
+  });
+});
+
+describe("tonightSessions", () => {
+  const night = (
+    id: string,
+    scheduledFor: string,
+    status: ReadingSession["status"] = "scheduled",
+  ) => ({ id, scheduledFor, status });
+
+  it("returns today's nights that aren't cancelled, earliest first", () => {
+    const sessions = [
+      night("late", "2026-10-05T20:00:00"),
+      night("early", "2026-10-05T18:30:00", "completed"),
+      night("cancelled", "2026-10-05T19:00:00", "cancelled"),
+      night("tomorrow", "2026-10-06T19:30:00"),
+      night("yesterday", "2026-10-04T19:30:00"),
+    ];
+    expect(tonightSessions({ sessions, today: "2026-10-05" }).map((s) => s.id)).toEqual([
+      "early",
+      "late",
+    ]);
+  });
+
+  it("leaves out the member's own night", () => {
+    const sessions = [night("mine", "2026-10-05T19:30:00")];
+    expect(tonightSessions({ sessions, today: "2026-10-05", excludeId: "mine" })).toEqual(
+      [],
     );
   });
 });

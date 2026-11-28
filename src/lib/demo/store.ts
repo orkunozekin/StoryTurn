@@ -30,6 +30,7 @@ import {
   generateSessionsFromSchedule,
   isPastSession,
   nextSessionForMember,
+  tonightSessions,
   sessionDateKey,
 } from "@/lib/domain/sessions";
 import {
@@ -839,6 +840,7 @@ export function getHomeContext() {
       user,
       member,
       nextSession: null as ReadingSession | null,
+      tonight: [] as ReadingSession[],
       timezone: "UTC",
       family: null,
       kids: [] as Kid[],
@@ -852,24 +854,32 @@ export function getHomeContext() {
   const family = state().families.find((f) => f.id === member.familyId) ?? null;
   const schedules = state().schedules.filter((s) => s.familyId === member.familyId);
   const timezone = schedules.find((s) => s.active)?.timezone ?? "UTC";
+  const familySessions = state().sessions.filter((s) => s.familyId === member.familyId);
   const nextSession = nextSessionForMember({
-    sessions: state().sessions.filter((s) => s.familyId === member.familyId),
+    sessions: familySessions,
     assignments: state().assignments,
     memberId: member.id,
     nowIso: dateTimeInTimezone(new Date(), timezone),
   });
+  const tonight = tonightSessions({
+    sessions: familySessions,
+    today: dateInTimezone(new Date(), timezone),
+    excludeId: nextSession?.id,
+  });
+  const shownSessionIds = new Set(
+    [nextSession, ...tonight].flatMap((session) => (session ? [session.id] : [])),
+  );
   return {
     user,
     member,
     family,
     nextSession,
+    tonight,
     timezone:
       schedules.find((s) => s.id === nextSession?.scheduleId)?.timezone ?? timezone,
     kids: state().kids.filter((k) => k.familyId === member.familyId),
     readers: state().members.filter((m) => m.familyId === member.familyId),
-    assignments: nextSession
-      ? state().assignments.filter((row) => row.sessionId === nextSession.id)
-      : [],
+    assignments: state().assignments.filter((row) => shownSessionIds.has(row.sessionId)),
     sessionBooks: nextSession
       ? state().sessionBooks.filter((row) => row.sessionId === nextSession.id)
       : [],
