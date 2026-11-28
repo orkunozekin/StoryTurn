@@ -171,3 +171,23 @@ export function effectiveStatus(session: DatedStatus, today: string): SessionSta
     ? "completed"
     : session.status;
 }
+
+/**
+ * The family's nights dated `today` (its local date) that aren't cancelled, earliest
+ * first, leaving out `excludeId` (the member's own next night, shown separately).
+ * Lets the home tab say whose night it is when it isn't the member's.
+ */
+export function tonightSessions<T extends DatedStatus & { id: string }>(params: {
+  sessions: T[];
+  today: string;
+  excludeId?: string;
+}): T[] {
+  return params.sessions
+    .filter(
+      (s) =>
+        s.id !== params.excludeId &&
+        s.status !== "cancelled" &&
+        sessionDateKey(s.scheduledFor) === params.today,
+    )
+    .sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor));
+}

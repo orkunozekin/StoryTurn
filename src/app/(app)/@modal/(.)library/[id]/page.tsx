@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { DEFAULT_FAMILY_TIMEZONE, formatDateOnlyInTimeZone } from "@/lib/domain/dates";
 
-/** Opening a book from the shelf shows it in a modal; a direct link still renders the full page. */
+/** Opening a book from the shelf or the home tab shows it in a modal; a direct link still renders the full page. */
 export default async function LibraryBookModal({ params }: PageProps<"/library/[id]">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");

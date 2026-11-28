@@ -13,6 +13,10 @@ import {
   wasCorrected,
 } from "@/lib/domain/corrections";
 import { upcomingSessionDay } from "@/lib/domain/session-presentation";
+import { sessionDateKey } from "@/lib/domain/sessions";
+import { dateInTimezone } from "@/lib/domain/timezones";
+import { BookSpine } from "@/components/book-spine";
+import type { ReadingSession } from "@/lib/types";
 
 export default async function HomePage() {
   const home = await getHomeContext();
@@ -24,6 +28,17 @@ export default async function HomePage() {
   const next = home.nextSession;
   const assignments = home.assignments;
   const books = home.sessionBooks;
+  const today = dateInTimezone(new Date(), home.timezone);
+  const nextIsTonight = next ? sessionDateKey(next.scheduledFor) === today : false;
+  const tonightPanel = (
+    <TonightElsewhere
+      sessions={home.tonight}
+      readerNames={(sessionId) =>
+        currentReaderLabels({ assignments, memberNames, sessionId })
+      }
+      showEmpty={!nextIsTonight}
+    />
+  );
   const corrected = next
     ? wasCorrected({
         assignments: home.assignments,
@@ -44,6 +59,8 @@ export default async function HomePage() {
             {home.kids.map((k) => k.name).join(" & ") || "your kids"}
           </p>
         </section>
+
+        {!nextIsTonight && tonightPanel}
 
         <section className="story-panel animate-rise-delay mt-6 rounded-2xl p-6 md:p-8">
           {next ? (
@@ -80,17 +97,28 @@ export default async function HomePage() {
                 </DetailItem>
                 <DetailItem label="Books lined up">
                   {books.length > 0 ? (
-                    <ul className="flex flex-wrap gap-2 pt-0.5">
-                      {books.map((b) => (
-                        <li
-                          key={b.id}
-                          className="rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground"
-                        >
-                          {b.titleFreeform ??
-                            home.books.find((x) => x.id === b.bookId)?.title ??
-                            "Untitled"}
-                        </li>
-                      ))}
+                    <ul
+                      className="shelf mt-1 md:w-fit md:max-w-full"
+                      aria-label="Books lined up"
+                    >
+                      {books.map((b) => {
+                        const book = b.bookId
+                          ? home.books.find((x) => x.id === b.bookId)
+                          : undefined;
+                        return book ? (
+                          <BookSpine key={b.id} book={book} />
+                        ) : (
+                          <BookSpine
+                            key={b.id}
+                            linked={false}
+                            book={{
+                              id: b.id,
+                              title: b.titleFreeform ?? "Untitled",
+                              authors: [],
+                            }}
+                          />
+                        );
+                      })}
                     </ul>
                   ) : (
                     <span className="text-sm font-normal text-muted-foreground">
@@ -136,7 +164,73 @@ export default async function HomePage() {
             </>
           )}
         </section>
+
+        {nextIsTonight && tonightPanel}
       </main>
     </div>
+  );
+}
+
+const formatReaders = (names: string[]) =>
+  names.length === 0
+    ? "Someone"
+    : names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
+
+/**
+ * Tonight's family nights that belong to someone else, so a member whose turn it
+ * isn't can still see who is reading. With `showEmpty`, a family with nothing
+ * scheduled tonight says so.
+ */
+function TonightElsewhere({
+  sessions,
+  readerNames,
+  showEmpty,
+}: {
+  sessions: ReadingSession[];
+  readerNames: (sessionId: string) => string[];
+  showEmpty: boolean;
+}) {
+  if (sessions.length === 0) {
+    if (!showEmpty) return null;
+    return (
+      <section className="animate-rise-delay mt-6 rounded-2xl border border-dashed border-border px-5 py-4">
+        <p className="text-muted-foreground">No reading night is scheduled tonight.</p>
+      </section>
+    );
+  }
+  return (
+    <section
+      aria-label="Tonight"
+      className="story-panel animate-rise-delay mt-6 flex flex-col gap-4 rounded-2xl p-5 md:p-6"
+    >
+      {sessions.map((session) => {
+        const readers = formatReaders(readerNames(session.id));
+        const done = session.status === "completed";
+        return (
+          <div
+            key={session.id}
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
+            <div>
+              <Badge variant="outline">Tonight</Badge>
+              <p className="font-display mt-2 text-2xl tracking-tight">
+                {done ? `${readers} read tonight` : `${readers}’s night to read`}
+              </p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {done ? "Logged" : `At ${session.scheduledFor.slice(11, 16)}`}
+              </p>
+            </div>
+            <Link
+              href={`/sessions/${session.id}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              View night
+            </Link>
+          </div>
+        );
+      })}
+    </section>
   );
 }

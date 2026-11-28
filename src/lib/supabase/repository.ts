@@ -37,6 +37,7 @@ import {
   generateSessionsFromSchedule,
   isPastSession,
   nextSessionForMember,
+  tonightSessions,
   sessionDateKey,
 } from "@/lib/domain/sessions";
 import { computeDashboardStats } from "@/lib/domain/stats";
@@ -291,6 +292,7 @@ export async function getHomeContext() {
       user: ctx.account,
       member: ctx.member,
       nextSession: null as ReadingSession | null,
+      tonight: [] as ReadingSession[],
       timezone: "UTC",
       family: null as Family | null,
       kids: [] as Kid[],
@@ -331,6 +333,14 @@ export async function getHomeContext() {
     memberId: member.id,
     nowIso: dateTimeInTimezone(new Date(), timezone),
   });
+  const tonight = tonightSessions({
+    sessions,
+    today: dateInTimezone(new Date(), timezone),
+    excludeId: nextSession?.id,
+  });
+  const shownSessionIds = new Set(
+    [nextSession, ...tonight].flatMap((session) => (session ? [session.id] : [])),
+  );
 
   const [sessionBooks, corrections, books] = nextSession
     ? await Promise.all([
@@ -360,13 +370,12 @@ export async function getHomeContext() {
     member,
     family: familyRow.data ? mapFamily(familyRow.data as Row) : null,
     nextSession,
+    tonight,
     timezone:
       schedules.find((s) => s.id === nextSession?.scheduleId)?.timezone ?? timezone,
     kids,
     readers,
-    assignments: nextSession
-      ? assignments.filter((row) => row.sessionId === nextSession.id)
-      : [],
+    assignments: assignments.filter((row) => shownSessionIds.has(row.sessionId)),
     sessionBooks,
     corrections,
     books,

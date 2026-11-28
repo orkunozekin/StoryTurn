@@ -1,81 +1,24 @@
 "use client";
 
 import { BookOpen, LayoutList, Search } from "lucide-react";
-import Link from "next/link";
+import { BookSpine } from "@/components/book-spine";
 import { useMemo, useState } from "react";
 import { LibraryCollection } from "@/components/library-collection";
 import { Button } from "@/components/ui/button";
 import { sessionPageNumbers } from "@/lib/domain/session-presentation";
 import {
-  SHELF_LEAN_DEG,
   SHELF_PAGE_SIZE,
   formatKey,
   matchesQuery,
-  setShelfOrigin,
   shelfFormats,
   shelfPage,
   shelfPageCount,
-  spineAuthor,
-  spineLook,
 } from "@/lib/shelf";
 import type { Book } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 type View = "shelf" | "list";
 
 const ALL = "all";
-
-const recordOrigin = (event: React.MouseEvent<HTMLAnchorElement>, bookId: string) => {
-  const el = event.currentTarget;
-  const box = el.getBoundingClientRect();
-  const flat = getComputedStyle(el).getPropertyValue("--spine-flat").trim() === "1";
-  const tilt = Number.parseFloat(el.style.getPropertyValue("--spine-tilt")) || 0;
-  setShelfOrigin({
-    bookId,
-    centerX: box.left + box.width / 2,
-    centerY: box.top + box.height / 2,
-    width: el.offsetWidth,
-    height: el.offsetHeight,
-    flat,
-    angle: flat ? tilt : SHELF_LEAN_DEG,
-  });
-};
-
-function Spine({ book, dimmed }: { book: Book; dimmed: boolean }) {
-  const look = spineLook(book);
-  const author = spineAuthor(book.authors);
-  return (
-    <li className="shelf-slot">
-      <Link
-        href={`/library/${book.id}`}
-        scroll={false}
-        data-book-id={book.id}
-        aria-label={`${book.title}${book.authors.length ? ` by ${book.authors.join(", ")}` : ""}`}
-        aria-hidden={dimmed || undefined}
-        tabIndex={dimmed ? -1 : undefined}
-        onClick={(event) => recordOrigin(event, book.id)}
-        className={cn("shelf-spine", dimmed && "is-dimmed")}
-        data-trim={look.trim}
-        style={
-          {
-            "--spine-color": look.color,
-            "--spine-length": `${look.length}px`,
-            "--spine-thickness": `${look.thickness}px`,
-            "--spine-x": `${look.offsetX}px`,
-            "--spine-tilt": `${look.tilt}deg`,
-          } as React.CSSProperties
-        }
-      >
-        <span className="shelf-spine-title">{book.title}</span>
-        {author && (
-          <span className="shelf-spine-author" aria-hidden="true">
-            {author}
-          </span>
-        )}
-      </Link>
-    </li>
-  );
-}
 
 function ShelfPagination({
   page,
@@ -261,7 +204,7 @@ export function BookShelf({ books }: { books: Book[] }) {
       {view === "shelf" ? (
         <ul className="shelf" aria-label="Books on your shelf">
           {pageBooks.map((book) => (
-            <Spine key={book.id} book={book} dimmed={!matches(book)} />
+            <BookSpine key={book.id} book={book} dimmed={!matches(book)} />
           ))}
         </ul>
       ) : (

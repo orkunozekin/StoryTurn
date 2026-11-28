@@ -604,6 +604,10 @@ body:has([data-app-tab-bar]) {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
+/* A freeform title has no book page to open, so it doesn't lift like a link. */
+.shelf-spine.is-static:hover {
+  transform: translateX(var(--spine-x)) rotate(var(--spine-tilt));
+}
 .shelf-spine.is-dimmed {
   opacity: 0.22;
   pointer-events: none;
@@ -755,6 +759,9 @@ body:has([data-app-tab-bar]) {
   .shelf-spine:hover,
   .shelf-spine:focus-visible {
     transform: rotate(var(--lean)) translateY(-8px);
+  }
+  .shelf-spine.is-static:hover {
+    transform: rotate(var(--lean));
   }
   /* Read top to bottom, as on English-language spines. */
   .shelf-spine-title,
