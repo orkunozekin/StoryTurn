@@ -42,3 +42,10 @@ Session `scheduledFor` values are **family-local wall times** (date + bedtime), 
 - Compare and store book barcodes via `storedIsbnKey` (`src/lib/domain/book-duplicates.ts`), never raw `isbn` strings: ISBN-10, ISBN-13, and UPC forms of one book must collide.
 - Same barcode in a family keeps the earlier book (no prompt). Same title + author with a different barcode prompts the user; recommend the copy with more metadata (cover first), ties keep the existing book.
 - "Replace" updates the existing row in place so `session_books` links keep their `book_id`, filling any field the new copy lacks from the existing book.
+
+## Billing (Stripe)
+
+- Each family's monthly amount lives in `family_billing.monthly_amount_cents` (before tax), set only by platform admins (`PLATFORM_ADMIN_EMAILS`, confirmed email). Only the service role writes `family_billing`.
+- Price each family with inline `price_data` under `STRIPE_PRODUCT_ID`, `tax_behavior: "exclusive"`, and `automatic_tax` on. Never pass `payment_method_types`.
+- Webhooks resolve the family through the stored `stripe_customer_id`, not metadata, and re-read the subscription from Stripe so event order does not matter. Never let an event about an old subscription overwrite a live one (`shouldApplySubscription`).
+- Amount changes on a live subscription use `proration_behavior: "none"` (they apply from the next invoice).

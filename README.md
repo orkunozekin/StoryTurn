@@ -31,6 +31,26 @@ Product plan: [`docs/features/bedtime-readers-feature-plan.md`](docs/features/be
 - Vitest + GitHub Actions
 - Vercel hosting
 
+## Billing
+
+Families pay a monthly subscription through Stripe. A StoryTurn admin sets each family's amount (before tax); the family's parent subscribes, updates their card, and downloads invoices.
+
+- **Admin:** `/admin/billing` (also linked from the Family tab) lists every family. Enter a monthly amount such as `80` and save. A subscribed family moves to a new amount from its next invoice, with no proration. Admins are the confirmed emails in `PLATFORM_ADMIN_EMAILS`; everyone else gets a 404.
+- **Parents:** Family → **Billing & invoices** (`/family/billing`). **Subscribe** opens Stripe Checkout for `$amount / month + tax`. **Update payment method** and **Manage billing** open the Stripe Customer Portal. Invoices are listed with PDF downloads. Readers (grandparents, caregivers) do not see billing.
+- **Data:** `family_billing` (migration `027_family_billing.sql`). Parents can read their own row; only the service role writes it, so nobody can change their own price.
+
+Each family is billed under one Stripe Product with its own inline monthly Price (`tax_behavior: exclusive`). Stripe Tax adds tax at checkout and on every renewal.
+
+### Stripe setup
+
+1. Use a [sandbox](https://docs.stripe.com/sandboxes) for development and previews, and live keys only in production.
+2. Create a Product (for example "StoryTurn family plan") and give it a [product tax code](https://docs.stripe.com/tax/tax-codes) that matches what you sell. Set `STRIPE_PRODUCT_ID` to its `prod_...` id.
+3. Stripe Tax: under Dashboard → Tax → Settings, set your head office address, then add a registration for each place you must collect tax. **Stripe collects no tax, and shows no error, in places where you have no active registration.** Checkout fails until the head office address is set.
+4. Customer Portal (Dashboard → Settings → Billing → Customer portal): turn on payment method updates and invoice history. Choose whether customers may cancel. Leave plan switching off, because amounts are set by the admin.
+5. Webhook: add an endpoint at `https://www.storyturn.app/api/stripe/webhook` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`. Set `STRIPE_WEBHOOK_SECRET` to its signing secret. Locally: `stripe listen --forward-to localhost:3456/api/stripe/webhook`.
+6. Key: create a [restricted key](https://docs.stripe.com/keys#create-restricted-api-secret-key) with write access to Customers, Checkout Sessions, Subscriptions, and Customer portal, and read access to Invoices and Prices. Set it as `STRIPE_SECRET_KEY`.
+7. Set `PLATFORM_ADMIN_EMAILS` and `SUPABASE_SERVICE_ROLE_KEY` in Vercel.
+
 ## Database migrations
 
 Schema changes go in `supabase/migrations/NNN_name.sql` (next three-digit number). They deploy to production automatically when merged to `main`, via GitHub Actions and `supabase db push`, and the Vercel production deploy waits for them. See [`docs/database-migrations.md`](docs/database-migrations.md) for how deploys work, adding a migration, re-running, recovery, and one-time setup.

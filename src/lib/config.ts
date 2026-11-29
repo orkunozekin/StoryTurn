@@ -35,3 +35,25 @@ export function appUrl(): string {
 export function isDemoMode(): boolean {
   return process.env.FORCE_DEMO_MODE === "1" || !isSupabaseConfigured();
 }
+
+/**
+ * Billing needs the live database plus Stripe: a secret (or restricted) key, the
+ * webhook signing secret, and the one Product every family's plan is priced under.
+ */
+export function isBillingConfigured(): boolean {
+  return Boolean(
+    !isDemoMode() &&
+    process.env.STRIPE_SECRET_KEY &&
+    process.env.STRIPE_WEBHOOK_SECRET &&
+    process.env.STRIPE_PRODUCT_ID &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+  );
+}
+
+/** Emails allowed into /admin, from `PLATFORM_ADMIN_EMAILS` (comma separated). */
+export function platformAdminEmails(): string[] {
+  return (process.env.PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}

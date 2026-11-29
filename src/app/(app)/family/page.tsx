@@ -24,7 +24,10 @@ import { getCurrentMember, getCurrentUser, getFamilyAdmin } from "@/lib/data";
 import { familyDisplayName, familyDisplayNames } from "@/lib/first-name";
 import { ageFromBirthday, formatBirthdayLabel } from "@/lib/domain/kids";
 import { invitePath } from "@/lib/domain/invites";
-import { appUrl } from "@/lib/config";
+import { appUrl, isBillingConfigured } from "@/lib/config";
+import { currentPlatformAdmin } from "@/lib/billing/admin";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function FamilyPage({
   searchParams,
@@ -40,6 +43,8 @@ export default async function FamilyPage({
   if (!admin) redirect("/onboarding");
   const readerNames = familyDisplayNames(admin.readers);
   const isOwner = member.role === "owner";
+  const billingEnabled = isBillingConfigured();
+  const platformAdmin = billingEnabled ? await currentPlatformAdmin() : null;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -269,6 +274,37 @@ export default async function FamilyPage({
             })}
           </ul>
         </section>
+
+        {billingEnabled && (isOwner || platformAdmin) && (
+          <section className="story-panel reveal mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+            <div>
+              <h2 className="font-display text-xl">Billing</h2>
+              <p className="text-sm text-muted-foreground">
+                {isOwner
+                  ? "See your plan, update your payment method, and download invoices."
+                  : "Set monthly plan amounts for families."}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {isOwner && (
+                <Link
+                  href="/family/billing"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Billing &amp; invoices
+                </Link>
+              )}
+              {platformAdmin && (
+                <Link
+                  href="/admin/billing"
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Admin: family plans
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
 
         <section className="story-panel reveal mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 lg:hidden">
           <p className="text-sm text-muted-foreground">
