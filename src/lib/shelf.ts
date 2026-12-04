@@ -62,7 +62,7 @@ export const spineAuthor = (authors: readonly string[]) => {
 };
 
 /** Books per page on the shelf and in the list. */
-export const SHELF_PAGE_SIZE = 24;
+export const SHELF_PAGE_SIZE = 10;
 
 /** Total pages for `count` books, never less than one. */
 export const shelfPageCount = (count: number, pageSize = SHELF_PAGE_SIZE) =>
