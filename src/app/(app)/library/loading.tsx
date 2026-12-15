@@ -9,8 +9,8 @@ export default function LibraryLoading() {
       <HeadingSkeleton />
       <section className="story-panel mt-6 space-y-4 rounded-2xl p-5">
         <Skeleton className="h-6 w-32 rounded-lg" />
-        <Skeleton className="h-8 w-36 rounded-lg" />
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-10 w-36 rounded-lg" />
+        <Skeleton className="h-10 w-full rounded-lg" />
         <Skeleton className="h-4 w-3/4" />
       </section>
       <section className="mt-6">

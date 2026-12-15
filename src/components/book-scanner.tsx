@@ -382,6 +382,7 @@ export function BookScanner() {
               <button
                 type="button"
                 aria-label="Start camera"
+                aria-describedby="scan-camera-note"
                 disabled={finishing}
                 onClick={() => void startCamera()}
                 className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition-colors outline-none hover:border-primary hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
@@ -390,7 +391,7 @@ export function BookScanner() {
                   <Camera className="size-8" aria-hidden="true" />
                 </span>
                 <span className="text-base font-semibold">Start camera</span>
-                <span className="text-sm text-muted-foreground">
+                <span id="scan-camera-note" className="text-sm text-muted-foreground">
                   Images stay on your device
                 </span>
               </button>
@@ -419,21 +420,20 @@ export function BookScanner() {
           <p role="status" aria-live="polite" className="text-sm empty:hidden">
             {message}
           </p>
-          {rows.length > 0 && (
-            <p className="text-sm font-medium">
-              {[
-                [rows.filter((row) => row.status === "Added").length, "added"],
-                [
-                  rows.filter((row) => row.status === "Already collected").length,
-                  "already in library",
-                ],
-                [rows.filter((row) => row.retryable).length, "need attention"],
-              ]
-                .filter(([count]) => count)
-                .map(([count, label]) => `${count} ${label}`)
-                .join(" · ")}
-            </p>
-          )}
+          <p className="text-sm font-medium empty:hidden">
+            {[
+              [rows.filter((row) => row.status === "Added").length, "added"],
+              [
+                rows.filter((row) => row.status === "Already collected").length,
+                "already in library",
+              ],
+              [rows.filter((row) => row.status === "Undone").length, "undone"],
+              [rows.filter((row) => row.retryable).length, "need attention"],
+            ]
+              .filter(([count]) => count)
+              .map(([count, label]) => `${count} ${label}`)
+              .join(" · ")}
+          </p>
           <ul className="space-y-3">
             {rows.map((row) => (
               <li
@@ -465,7 +465,7 @@ export function BookScanner() {
                     className="h-16 w-12 shrink-0 rounded object-cover"
                   />
                 )}
-                <div className="min-w-0 flex-1 space-y-1 break-words pr-7">
+                <div className="min-w-0 flex-1 space-y-1 break-words pr-9">
                   <p className="font-semibold">{row.book?.title ?? "Unknown book"}</p>
                   {row.book && (
                     <>

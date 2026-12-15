@@ -8,7 +8,7 @@ export function NativeSelect({ className, ...props }: ComponentProps<"select">) 
       <select
         {...props}
         className={cn(
-          "h-10 w-full appearance-none rounded-lg border border-input bg-card py-1 pl-2.5 pr-8 text-base text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:text-sm",
+          "h-10 w-full appearance-none rounded-lg border border-input bg-card py-1 pl-3 pr-8 text-base text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:text-sm",
           className,
         )}
       />
