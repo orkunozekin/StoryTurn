@@ -15,8 +15,8 @@ export default function ScheduleLoading() {
       <HeadingSkeleton />
       <PanelSkeleton lines={2} className="mt-6">
         <div className="grid gap-4 pt-2 sm:grid-cols-2">
-          <Skeleton className="h-9 w-full rounded-lg" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
         </div>
         <ButtonSkeleton />
       </PanelSkeleton>

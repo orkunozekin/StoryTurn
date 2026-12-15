@@ -13,7 +13,7 @@ export default function SessionLoading() {
         <ButtonSkeleton />
       </PanelSkeleton>
       <PanelSkeleton lines={3} className="mt-6">
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton className="h-10 w-full rounded-lg" />
         <ButtonSkeleton />
       </PanelSkeleton>
     </PageSkeleton>
