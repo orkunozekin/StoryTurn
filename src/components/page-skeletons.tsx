@@ -79,5 +79,5 @@ export function ListRowsSkeleton({ rows = 5 }: { rows?: number }) {
 }
 
 export function ButtonSkeleton({ className }: { className?: string }) {
-  return <Skeleton className={cn("h-8 w-32 rounded-lg", className)} />;
+  return <Skeleton className={cn("h-10 w-32 rounded-lg", className)} />;
 }

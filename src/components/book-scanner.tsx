@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Camera, Check, Pause, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   startScanAction,
@@ -352,53 +352,88 @@ export function BookScanner() {
           }
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          <DialogTitle>Scan your shelf</DialogTitle>
-          <DialogDescription>
-            Matched books save immediately. Undo lasts until this session ends. Camera
-            images stay on your device.
-          </DialogDescription>
-          <video
-            ref={video}
-            autoPlay
-            muted
-            playsInline
-            className={camera ? "aspect-video w-full rounded bg-black" : "hidden"}
-          />
-          <Button
-            variant="secondary"
-            disabled={finishing}
-            loading={cameraStarting}
-            onClick={() => (camera ? stopCamera() : void startCamera())}
-          >
-            {camera ? "Pause camera" : "Start camera"}
-          </Button>
+        <DialogContent className="max-h-[90dvh] gap-5 overflow-y-auto sm:max-w-xl">
+          <div className="space-y-1">
+            <DialogTitle>Scan your shelf</DialogTitle>
+            <DialogDescription>
+              Scan a barcode or type an ISBN. Books save as you go.
+            </DialogDescription>
+          </div>
+          <div className="relative overflow-hidden rounded-xl">
+            <video
+              ref={video}
+              autoPlay
+              muted
+              playsInline
+              className={camera ? "aspect-video w-full bg-black object-cover" : "hidden"}
+            />
+            {camera ? (
+              <Button
+                variant="secondary"
+                className="absolute bottom-3 right-3 shadow-md"
+                disabled={finishing}
+                loading={cameraStarting}
+                onClick={stopCamera}
+              >
+                <Pause aria-hidden="true" />
+                Pause camera
+              </Button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Start camera"
+                disabled={finishing}
+                onClick={() => void startCamera()}
+                className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 text-primary transition-colors outline-none hover:border-primary hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+              >
+                <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
+                  <Camera className="size-8" aria-hidden="true" />
+                </span>
+                <span className="text-base font-semibold">Start camera</span>
+                <span className="text-sm text-muted-foreground">
+                  Images stay on your device
+                </span>
+              </button>
+            )}
+          </div>
           <form
-            className="flex gap-2"
+            className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
               capture(isbn);
             }}
           >
-            <Input
-              aria-label="ISBN"
-              placeholder="Enter ISBN-10 or ISBN-13"
-              value={isbn}
-              onChange={(e) => setIsbn(e.target.value)}
-            />
-            <Button disabled={finishing} type="submit">
-              Add ISBN
-            </Button>
+            <p className="text-sm text-muted-foreground">Or type it in</p>
+            <div className="flex gap-2">
+              <Input
+                aria-label="ISBN"
+                placeholder="ISBN-10 or ISBN-13"
+                value={isbn}
+                onChange={(e) => setIsbn(e.target.value)}
+              />
+              <Button disabled={finishing} type="submit" variant="outline">
+                Add ISBN
+              </Button>
+            </div>
           </form>
-          <p role="status" aria-live="polite">
+          <p role="status" aria-live="polite" className="text-sm empty:hidden">
             {message}
           </p>
-          <p>
-            {rows.filter((row) => row.status === "Added").length} added ·{" "}
-            {rows.filter((row) => row.status === "Already collected").length} already
-            collected · {rows.filter((row) => row.status === "Undone").length} undone ·{" "}
-            {rows.filter((row) => row.retryable).length} unresolved
-          </p>
+          {rows.length > 0 && (
+            <p className="text-sm font-medium">
+              {[
+                [rows.filter((row) => row.status === "Added").length, "added"],
+                [
+                  rows.filter((row) => row.status === "Already collected").length,
+                  "already in library",
+                ],
+                [rows.filter((row) => row.retryable).length, "need attention"],
+              ]
+                .filter(([count]) => count)
+                .map(([count, label]) => `${count} ${label}`)
+                .join(" · ")}
+            </p>
+          )}
           <ul className="space-y-3">
             {rows.map((row) => (
               <li
@@ -484,31 +519,33 @@ export function BookScanner() {
               </li>
             ))}
           </ul>
-          <Button
-            disabled={rowBusy || finishing}
-            onClick={() => {
-              stopCamera();
-              setConfirm(true);
-            }}
-          >
-            Finish scanning
-          </Button>
-          <Button
-            variant="outline"
-            disabled={finishing}
-            onClick={() => {
-              afterClose.current = () => {
-                history.back();
-                document
-                  .querySelector<HTMLInputElement>('[aria-label="Search books"]')
-                  ?.focus();
-              };
-              stopCamera();
-              setConfirm(true);
-            }}
-          >
-            Search by title instead
-          </Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              variant="link"
+              disabled={finishing}
+              onClick={() => {
+                afterClose.current = () => {
+                  history.back();
+                  document
+                    .querySelector<HTMLInputElement>('[aria-label="Search books"]')
+                    ?.focus();
+                };
+                stopCamera();
+                setConfirm(true);
+              }}
+            >
+              Search by title instead
+            </Button>
+            <Button
+              disabled={rowBusy || finishing}
+              onClick={() => {
+                stopCamera();
+                setConfirm(true);
+              }}
+            >
+              Finish scanning
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
       <Dialog
